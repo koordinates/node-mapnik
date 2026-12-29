@@ -1,8 +1,5 @@
 {
   'includes': [ 'common.gypi' ],
-  'variables': {
-      'ENABLE_GLIBC_WORKAROUND%':'false', # can be overriden by a command line variable because of the % sign
-  },
   'targets': [
     {
       'target_name': 'mapnik',
@@ -41,26 +38,7 @@
         "src/mapnik_datasource.cpp",
         "src/mapnik_featureset.cpp",
         "src/mapnik_expression.cpp",
-        "src/mapnik_cairo_surface.cpp",
-        "src/mapnik_vector_tile.cpp",
-        "src/mapnik_vector_tile_data.cpp",
-        "src/mapnik_vector_tile_query.cpp",
-        "src/mapnik_vector_tile_json.cpp",
-        "src/mapnik_vector_tile_info.cpp",
-        "src/mapnik_vector_tile_simple_valid.cpp",
-        "src/mapnik_vector_tile_render.cpp",
-        "src/mapnik_vector_tile_clear.cpp",
-        "src/mapnik_vector_tile_image.cpp",
-        "src/mapnik_vector_tile_composite.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_compression.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_datasource_pbf.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_featureset_pbf.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_geometry_decoder.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_geometry_encoder_pbf.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_layer.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_processor.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_raster_clipper.cpp",
-        "deps/mapnik-vector-tile/src/vector_tile_tile.cpp"
+        "src/mapnik_cairo_surface.cpp"
       ],
       'include_dirs': [
         './src',
@@ -68,55 +46,41 @@
         "./deps/geometry/include/",
         "./deps/protozero/include/",
         "./deps/wagyu/include/",
-        "./deps/mapnik-vector-tile/src"
       ],
       'defines': [
-          'MAPNIK_GIT_REVISION="<!@(mapnik-config --git-describe)"',
-          'MAPNIK_VECTOR_TILE_LIBRARY=1',
+          'MAPNIK_GIT_REVISION="<!@(pkg-config libmapnik --modversion)"',
       ],
       'conditions': [
-        ['"<!@(uname -p)"=="x86_64"',{
+        ['"<!@(uname -p)"=="x86_64" and target_arch=="x64"',{
            'defines' : [ 'SSE_MATH' ]
-        }],
-        ['ENABLE_GLIBC_WORKAROUND != "false"', {
-            'sources': [
-              "src/glibc_workaround.cpp"
-            ]
         }],
         ['OS=="win"',
           {
             'include_dirs':[
-              '<!@(mapnik-config --includes)',
-              '<!@(mapnik-config --dep-includes)'
+              '<!@(pkg-config libmapnik --cflags-only-I)'
             ],
-            'defines': ['NOMINMAX','<!@(mapnik-config --defines)'],
+            'defines': ['NOMINMAX','<!@(pkg-config libmapnik --cflags-only-other)'],
             'defines!': ["_HAS_EXCEPTIONS=0"],
             'libraries': [
-              '<!@(mapnik-config --libs)',
-              'mapnik-wkt.lib',
-              'mapnik-json.lib',
-              '<!@(mapnik-config --dep-libs)',
+              '<!@(pkg-config libmapnik --libs)'
             ],
             'msvs_disabled_warnings': [ 4244,4005,4506,4345,4804,4805 ],
             'msvs_settings': {
               'VCLinkerTool': {
                 'AdditionalLibraryDirectories': [
-                  '<!@(mapnik-config --ldflags)'
+                  '<!@(pkg-config libmapnik --libs)'
                 ],
               },
             }
           },
           {
-            'cflags_cc!': ['-fno-rtti', '-fno-exceptions'],
+            # Node 20's common.gypi adds -std=gnu++17 after our -std=c++20.
+            'cflags_cc!': ['-fno-rtti', '-fno-exceptions', '-std=gnu++17'],
             'cflags_cc' : [
-              '<!@(mapnik-config --cflags)',
+              '<!@(pkg-config --cflags libmapnik)',
             ],
             'libraries':[
-              '<!@(mapnik-config --libs)',
-              '-lmapnik-wkt',
-              '-lmapnik-json',
-              '<!@(mapnik-config --ldflags)',
-              '<!@(mapnik-config --dep-libs)'
+              '<!@(pkg-config libmapnik --libs)',
             ],
             'ldflags': [
               '-Wl,-z,now',
@@ -125,10 +89,10 @@
             ],
             'xcode_settings': {
               'OTHER_CPLUSPLUSFLAGS':[
-                '<!@(mapnik-config --cflags)',
+                '<!@(pkg-config --cflags libmapnik)',
               ],
               'OTHER_CFLAGS':[
-                '<!@(mapnik-config --cflags)'
+                '<!@(pkg-config --cflags libmapnik)'
               ],
               'OTHER_LDFLAGS':[
                 '-Wl,-bind_at_load'
