@@ -11,7 +11,5 @@ services:
         - TARGET_ARCH
     environment:
       - TARGET_ARCH
-      - NPM_TOKEN
-      - PATCH_VERSION_NUMBER
     volumes:
       - .:/src

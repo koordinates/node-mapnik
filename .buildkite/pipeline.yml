@@ -1,6 +1,7 @@
 ---
 steps:
-  - label: ":building_construction: Build binary ({{ matrix.arch }})"
+  - key: build
+    label: ":building_construction: Build binary ({{ matrix.arch }})"
     command: ".buildkite/build-binary.sh"
     env:
       # arm64 is cross-compiled in an amd64 container.
@@ -18,20 +19,28 @@ steps:
           - amd64
           - arm64
 
-  - wait
-
-  - label: "Publish npm package"
-    branches: "kx-*"
-    command: "make publish-npm"
-    env:
-      DOCKER_DEFAULT_PLATFORM: linux/amd64
-      TARGET_ARCH: amd64
+  - key: pack
+    label: ":npm: Pack"
+    depends_on: build
+    command: ".buildkite/pack.sh"
+    artifact_paths: "*.tgz"
     plugins:
-      - artifacts#v1.2.0:
+      - artifacts#v1.11.0:
           download: "prebuilds/**/*"
-      - docker-compose#v5.16.0:
-          run: mapnikbuilder
-          config: docker-compose.yml
-          env:
-            - NPM_TOKEN
-            - "PATCH_VERSION_NUMBER=${BUILDKITE_BUILD_NUMBER}"
+      - docker#v5.14.0:
+          image: "public.ecr.aws/docker/library/node:20"
+          environment:
+            - BUILDKITE_BUILD_NUMBER
+
+  - key: publish
+    label: ":s3: Publish to kx-public-node-binaries-2"
+    depends_on: pack
+    branches: "kx-*"
+    command: ".buildkite/publish.sh"
+    plugins:
+      # Only this step on kx-* branches can assume this role (config's
+      # aws/koordinatesMAIN-buildkite-hetzner.yaml).
+      - aws-assume-role-with-web-identity#v1.8.2:
+          role-arn: "arn:aws:iam::276514628126:role/buildkite-node-mapnik-publish"
+      - artifacts#v1.11.0:
+          download: "*.tgz"

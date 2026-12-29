@@ -88,10 +88,4 @@ testpack:
 	tar -ztvf *tgz
 	rm -f ./*tgz
 
-publish-npm:
-	test -s prebuilds/linux-x64/mapnik.napi.node
-	test -s prebuilds/linux-arm64/mapnik.napi.node
-	npm version --git-tag-version=false --allow-same-version "4.99.$(PATCH_VERSION_NUMBER)"
-	npm publish --access=public
-
 .PHONY: test docs

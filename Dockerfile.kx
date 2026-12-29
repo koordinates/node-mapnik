@@ -40,9 +40,5 @@ RUN set -eu; \
 
 RUN node --version
 
-RUN echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > ~/.npmrc
-
-ENV NPM_TOKEN=
-
 VOLUME /src
 WORKDIR /src
