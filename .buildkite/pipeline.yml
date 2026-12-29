@@ -1,0 +1,37 @@
+---
+steps:
+  - label: ":building_construction: Build binary ({{ matrix.arch }})"
+    command: ".buildkite/build-binary.sh"
+    env:
+      # arm64 is cross-compiled in an amd64 container.
+      DOCKER_DEFAULT_PLATFORM: linux/amd64
+      TARGET_ARCH: "{{ matrix.arch }}"
+    plugins:
+      - docker-compose#v5.16.0:
+          run: mapnikbuilder
+          config: docker-compose.yml
+    artifact_paths:
+      - "prebuilds/**/*"
+    matrix:
+      setup:
+        arch:
+          - amd64
+          - arm64
+
+  - wait
+
+  - label: "Publish npm package"
+    branches: "kx-*"
+    command: "make publish-npm"
+    env:
+      DOCKER_DEFAULT_PLATFORM: linux/amd64
+      TARGET_ARCH: amd64
+    plugins:
+      - artifacts#v1.2.0:
+          download: "prebuilds/**/*"
+      - docker-compose#v5.16.0:
+          run: mapnikbuilder
+          config: docker-compose.yml
+          env:
+            - NPM_TOKEN
+            - "PATCH_VERSION_NUMBER=${BUILDKITE_BUILD_NUMBER}"

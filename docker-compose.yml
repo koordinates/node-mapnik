@@ -1,0 +1,17 @@
+---
+services:
+  mapnikbuilder:
+    # Always build: the CI host keeps images between builds, and a tag left by
+    # another branch's build would otherwise be reused as is.
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: Dockerfile.kx
+      args:
+        - TARGET_ARCH
+    environment:
+      - TARGET_ARCH
+      - NPM_TOKEN
+      - PATCH_VERSION_NUMBER
+    volumes:
+      - .:/src

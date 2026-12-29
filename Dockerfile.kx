@@ -1,0 +1,48 @@
+FROM 276514628126.dkr.ecr.ap-southeast-2.amazonaws.com/trixiebuild:master.latest
+
+# The architecture to compile for. The image itself is always amd64 in CI.
+ARG TARGET_ARCH=amd64
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN set -eu; \
+    arch=; \
+    cross_packages=; \
+    if [ "$TARGET_ARCH" != "$(dpkg --print-architecture)" ]; then \
+        arch=":$TARGET_ARCH"; \
+        dpkg --add-architecture "$TARGET_ARCH"; \
+        # The repo's amd64 and arm64 libc6 have different changelogs, and dpkg
+        # won't install both unless it skips them.
+        echo 'path-exclude=/usr/share/doc/*' > /etc/dpkg/dpkg.cfg.d/no-docs; \
+        # libgdal-dev needs libexprtk-dev, which apt won't accept from another
+        # architecture. We don't use it, so an empty package stands in for it.
+        mkdir -p /tmp/stub/DEBIAN; \
+        printf '%s\n' \
+            'Package: libexprtk-dev-cross-stub' \
+            'Version: 1' \
+            "Architecture: $TARGET_ARCH" \
+            'Maintainer: Koordinates CI <noreply@koordinates.com>' \
+            'Provides: libexprtk-dev' \
+            'Description: empty stand-in for libexprtk-dev' \
+            > /tmp/stub/DEBIAN/control; \
+        dpkg-deb --build /tmp/stub /tmp/stub.deb; \
+        cross_packages="/tmp/stub.deb crossbuild-essential-$TARGET_ARCH"; \
+    fi; \
+    apt-get update -q; \
+    apt-get install -qy --no-install-recommends \
+        build-essential \
+        git-core \
+        make \
+        python3 \
+        nodejs \
+        npm \
+        "libmapnik-dev$arch" \
+        $cross_packages
+
+RUN node --version
+
+RUN echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > ~/.npmrc
+
+ENV NPM_TOKEN=
+
+VOLUME /src
+WORKDIR /src
